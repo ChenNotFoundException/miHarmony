@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>miharmony icon foreground layer (transparent background)</title>
+  <g fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M250 762 V512 L512 262 L774 512 V762"/>
+    <path d="M376 762 V600 A68 68 0 0 1 512 600 V762 M512 600 A68 68 0 0 1 648 600 V762"/>
+  </g>
+</svg>

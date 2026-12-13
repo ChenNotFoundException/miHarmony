@@ -1,0 +1,752 @@
+/*
+ * 鸿米（miharmony）— HarmonyOS NEXT native Xiaomi Home / MIoT control client.
+ *
+ * Copyright (C) 2026 鸿米家（miha）项目开发者
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+import {
+  CapabilityControlType,
+  PropertyControlDescriptor
+} from './CapabilityRenderer';
+import { HwColor, HwRadius, HwSpace, MijiaOffButton, withAlpha } from '../utils/DesignTokens';
+import { isCelsiusUnit, celsiusToFahrenheit, fahrenheitToCelsius } from '../utils/TemperatureDisplay';
+import { MaterialCard } from './MaterialCard';
+import { IconCircleButton } from './IconCircleButton';
+
+@Component
+export struct PropertyControl {
+  @StorageLink('fontMode') fontMode: string = 'system';
+  /** 主题色：控件自己建立依赖，切色时能重新求值（描述符里的 onColor 是一次性生成的） */
+  @StorageProp('accentColor') accentColor: string = '';
+  @StorageLink('fontFamilyEn') fontFamilyEn: string = 'system';
+  @StorageLink('fontFamilyZh') fontFamilyZh: string = 'system';
+
+  private appFontFamily(content: string): string {
+    if (this.fontMode !== 'custom') {
+      return '';
+    }
+    const family = this.hasCjk(content) ? this.fontFamilyZh : this.fontFamilyEn;
+    return family === 'system' || family.length === 0 ? '' : family;
+  }
+
+  private hasCjk(content: string): boolean {
+    for (let i = 0; i < content.length; i++) {
+      const code = content.charCodeAt(i);
+      if (code >= 0x4E00 && code <= 0x9FFF) {
+        return true;
+      }
+    }
+    return false;
+  }
+  @StorageLink('fontWeightMode') fontWeightMode: string = 'system';
+  @StorageLink('fontWeightValue') fontWeightValue: number = 400;
+
+  private appFontWeight(): number {
+    return this.fontWeightMode === 'custom' ? this.fontWeightValue : 400;
+  }
+  @Prop control: PropertyControlDescriptor;
+  @Prop @Watch('onValuePropChanged') value: Object | undefined;
+  // 1×1 紧凑卡片模式（设备详情页网格），否则为整行卡片（场景动作选择页）
+  @Prop compact: boolean = false;
+  // 整行模式下枚举选项单行等宽摆放（设备详情页模式/挡位卡）
+  @Prop selectSingleRow: boolean = false;
+  /**
+   * 分段开关：2~4 个枚举选项放进同一条灰色轨道，选中的那一段是白色凸起（米家风格）。
+   * 只对 SELECT 类型生效；选项多于 4 个时自动退回 selectSingleRow / 换行胶囊的版式。
+   */
+  @Prop segmented: boolean = false;
+  @StorageProp('isDarkMode') isDarkMode: boolean = false;
+  @StorageProp('temperatureFahrenheit') temperatureFahrenheit: boolean = false;
+  @StorageProp('temperatureShowUnit') temperatureShowUnit: boolean = false;
+  onChanged: (value: Object) => void = (): void => {
+  };
+  @State private lastValue: Object | undefined = undefined;
+  @State private draft: string = '';
+  @State private powerPressed: boolean = false;
+
+  aboutToAppear(): void {
+    this.lastValue = this.value;
+    this.draft = this.stringOf(this.value);
+  }
+
+  onValuePropChanged(): void {
+    this.lastValue = this.value;
+    this.draft = this.stringOf(this.value);
+  }
+
+  private boolOf(input: Object | undefined): boolean {
+    return input === true || input === 1 || input === 'true' || input === '1';
+  }
+
+  private numberOf(input: Object | undefined): number {
+    const num = Number(input);
+    return Number.isNaN(num) ? 0 : num;
+  }
+
+  private stringOf(input: Object | undefined): string {
+    return String(input ?? '');
+  }
+
+  private readoutText(): string {
+    const value = this.value;
+    if (value === undefined || value === null) {
+      return '--';
+    }
+    if (this.control.options.length > 0) {
+      const idx = this.control.optionValues.indexOf(value);
+      if (idx >= 0) {
+        return this.control.options[idx];
+      }
+    }
+    if (this.isTemperatureReadout()) {
+      const number = this.numberOf(value);
+      return `${this.formatNumber(this.fahrenheitMode() ? celsiusToFahrenheit(number) : number)}${this.valueUnitText()}`;
+    }
+    if (this.control.format === 'bool') {
+      return this.boolOf(value) ? '开启' : '关闭';
+    }
+    return String(value);
+  }
+
+  private commitText(): void {
+    if (this.draft !== this.stringOf(this.lastValue)) {
+      this.onChanged(this.draft);
+    }
+  }
+
+  private hasValue(): boolean {
+    return this.value !== undefined && this.value !== null;
+  }
+
+  private steppedText(): string {
+    if (!this.hasValue()) {
+      return '--';
+    }
+    return `${this.formatNumber(this.displayValue())}${this.valueUnitText()}`;
+  }
+
+  private sliderText(): string {
+    if (!this.hasValue()) {
+      return '--';
+    }
+    return this.formatNumber(this.numberOf(this.value));
+  }
+
+  private stepSteppedValue(direction: number): void {
+    if (!this.control.writable || !this.hasValue()) {
+      return;
+    }
+    const step = this.controlStep() > 0 ? this.controlStep() : 1;
+    const next = this.clampTemperature(
+      this.roundStepValue(this.displayValue() + direction * step)
+    );
+    this.onChanged(this.commitDisplayValue(next));
+  }
+
+  private clampTemperature(value: number): number {
+    return Math.max(this.controlMin(), Math.min(this.controlMax(), value));
+  }
+
+  private roundStepValue(value: number): number {
+    return Math.round(value * 1000) / 1000;
+  }
+
+  private fahrenheitMode(): boolean {
+    return this.temperatureFahrenheit && isCelsiusUnit(this.control.unit);
+  }
+
+  private unitText(): string {
+    return this.fahrenheitMode() ? '°F' : this.control.unit;
+  }
+
+  private valueUnitText(): string {
+    if (this.isSteppedControl()) {
+      return this.unitText();
+    }
+    return this.temperatureShowUnit ? this.unitText() : '';
+  }
+
+  private displayValue(): number {
+    const number = this.numberOf(this.value);
+    return this.fahrenheitMode() ? celsiusToFahrenheit(number) : number;
+  }
+
+  private lastDisplayValue(): number {
+    const number = this.numberOf(this.lastValue);
+    return this.fahrenheitMode() ? celsiusToFahrenheit(number) : number;
+  }
+
+  private commitDisplayValue(value: number): Object {
+    return this.fahrenheitMode() ? this.roundStepValue(fahrenheitToCelsius(value)) : value;
+  }
+
+  private controlMin(): number {
+    return this.fahrenheitMode() ? celsiusToFahrenheit(this.control.min) : this.control.min;
+  }
+
+  private controlMax(): number {
+    return this.fahrenheitMode() ? celsiusToFahrenheit(this.control.max) : this.control.max;
+  }
+
+  private controlStep(): number {
+    return this.fahrenheitMode() ? this.control.step * 9 / 5 : this.control.step;
+  }
+
+  private formatNumber(value: number): string {
+    return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  }
+
+  private isTemperatureReadout(): boolean {
+    const unit = this.control.unit.trim().toLowerCase();
+    return isCelsiusUnit(this.control.unit) || unit === '°f';
+  }
+
+  private isSteppedControl(): boolean {
+    return this.control.type === CapabilityControlType.TEMPERATURE ||
+      this.control.type === CapabilityControlType.VOLUME;
+  }
+
+  /** 当前主题色：读 accentColor 建立依赖，否则会停留在旧色 */
+  private accent(): string {
+    return this.accentColor.length > 0 ? this.accentColor : HwColor.primary;
+  }
+
+  build() {
+    if (this.compact) {
+      // 1×1 紧凑卡片：minHeight 保证常规情况下网格内卡片大小一致，
+      // 内容过多时自动增高避免文字被裁剪
+      MaterialCard({
+        cardRadius: HwRadius.card,
+        cardPadding: HwSpace.md,
+        // 承载沉浸光感：米家深色卡不透光，卡面统一改为玻璃光感
+        cardMaterialEnabled: true
+      }) {
+        Column({ space: 8 }) {
+          this.compactContent()
+        }
+        .width('100%')
+        .constraintSize({ minHeight: 104 })
+        .justifyContent(FlexAlign.SpaceBetween)
+      }
+    } else {
+      MaterialCard({
+        cardRadius: HwRadius.control,
+        cardPadding: HwSpace.md,
+        cardMaterialEnabled: true
+      }) {
+        Column({ space: 8 }) {
+          this.wideContent()
+        }
+        .width('100%')
+      }
+    }
+  }
+
+  // 1×1 紧凑卡片：标签在上 + 对应控件
+  @Builder
+  compactContent() {
+    Text(this.control.label)
+      .fontFamily(this.appFontFamily(this.control.label))
+      .fontWeight(this.appFontWeight())
+      .fontSize(14)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(HwColor.textSecondary)
+      .maxLines(1)
+      .textOverflow({ overflow: TextOverflow.Ellipsis })
+      .width('100%')
+
+    if (this.control.type === CapabilityControlType.TOGGLE) {
+      this.compactToggle()
+    } else if (this.control.type === CapabilityControlType.SLIDER) {
+      this.compactSlider()
+    } else if (this.isSteppedControl()) {
+      this.compactStepped()
+    } else if (this.control.type === CapabilityControlType.SELECT) {
+      this.compactSelect()
+    } else if (this.control.type === CapabilityControlType.TEXT) {
+      this.compactText()
+    } else if (this.control.type === CapabilityControlType.READOUT) {
+      this.compactReadout()
+    }
+  }
+
+  // 开关：仅主电源开关用大圆按钮（开启亮绿 / 关闭暗灰），
+  // 其它开关（指示灯、模式等）使用常规 Switch 开关
+  @Builder
+  compactToggle() {
+    if (this.control.isPower) {
+      Stack({ alignContent: Alignment.Center }) {
+        Circle()
+          .width(64)
+          .height(64)
+          .fill(this.boolOf(this.value) ? this.accent() : MijiaOffButton)
+        SymbolGlyph($r('sys.symbol.power'))
+          .fontSize(26)
+          .fontColor([this.boolOf(this.value) ? Color.White : HwColor.textSecondary])
+      }
+      .width(64)
+      .height(64)
+      .enabled(this.control.writable)
+      .scale({
+        x: this.powerPressed ? 0.92 : 1,
+        y: this.powerPressed ? 0.92 : 1
+      })
+      .animation({ duration: 120, curve: Curve.EaseOut })
+      .onTouch((event: TouchEvent) => {
+        this.powerPressed = event.type === TouchType.Down;
+      })
+      .onClick(() => {
+        this.onChanged(!this.boolOf(this.value));
+      })
+    } else {
+      Row({ space: 8 }) {
+        Text(this.boolOf(this.value) ? '开启' : '关闭')
+          .fontFamily(this.appFontFamily(this.boolOf(this.value) ? '开启' : '关闭'))
+          .fontWeight(this.appFontWeight())
+          .fontSize(14)
+          .fontColor(HwColor.primary)
+        Blank()
+        Toggle({ type: ToggleType.Switch, isOn: this.boolOf(this.value) })
+          .enabled(this.control.writable)
+          .selectedColor(this.accent())
+          .switchPointColor(Color.White)
+          .onChange((isOn: boolean) => {
+            if (isOn === this.boolOf(this.lastValue)) {
+              return;
+            }
+            this.onChanged(isOn);
+          })
+      }
+      .width('100%')
+      .height(64)
+      .alignItems(VerticalAlign.Center)
+    }
+  }
+
+  // 滑块：数值 + 滑块
+  @Builder
+  compactSlider() {
+    Column({ space: 6 }) {
+      Text(this.sliderText())
+        .fontFamily(this.appFontFamily(this.sliderText()))
+        .fontWeight(this.appFontWeight())
+        .fontSize(22)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(HwColor.primary)
+      Slider({
+        value: this.numberOf(this.value),
+        min: this.control.min,
+        max: this.control.max,
+        step: this.control.step,
+        style: SliderStyle.OutSet
+      })
+        .enabled(this.control.writable)
+        .selectedColor(this.accent())
+        .trackColor('#1A000000')
+        .blockColor(Color.White)
+        .onChange((value: number, mode: SliderChangeMode) => {
+          if (mode !== SliderChangeMode.End && mode !== SliderChangeMode.Click) {
+            return;
+          }
+          if (value === this.numberOf(this.lastValue)) {
+            return;
+          }
+          this.onChanged(value);
+        })
+    }
+    .width('100%')
+  }
+
+  // 温度/音量：数值 + 滑块（所有数值调节统一改为滑块）
+  @Builder
+  compactStepped() {
+    Column({ space: 6 }) {
+      Text(this.steppedText())
+        .fontFamily(this.appFontFamily(this.steppedText()))
+        .fontWeight(this.appFontWeight())
+        .fontSize(22)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(HwColor.primary)
+      Slider({
+        value: this.displayValue(),
+        min: this.controlMin(),
+        max: this.controlMax(),
+        step: this.controlStep(),
+        style: SliderStyle.OutSet
+      })
+        .enabled(this.control.writable)
+        .selectedColor(this.accent())
+        .trackColor('#1A000000')
+        .blockColor(Color.White)
+        .onChange((value: number, mode: SliderChangeMode) => {
+          if (mode !== SliderChangeMode.End && mode !== SliderChangeMode.Click) {
+            return;
+          }
+          if (value === this.lastDisplayValue()) {
+            return;
+          }
+          this.onChanged(this.commitDisplayValue(value));
+        })
+    }
+    .width('100%')
+  }
+
+  // 枚举选择：胶囊选项，选中高亮
+  @Builder
+  compactSelect() {
+    Flex({
+      wrap: FlexWrap.Wrap,
+      justifyContent: FlexAlign.SpaceBetween,
+      alignItems: ItemAlign.Start
+    }) {
+      ForEach(this.control.options, (option: string, index?: number) => {
+        Text(option)
+          .fontFamily(this.appFontFamily(option))
+          .fontWeight(this.appFontWeight())
+          .fontSize(13)
+          .fontColor(this.value === this.control.optionValues[index ?? 0]
+            ? HwColor.primary : HwColor.textPrimary)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .textAlign(TextAlign.Center)
+          .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+          .borderRadius(HwRadius.pill)
+          .backgroundColor(this.value === this.control.optionValues[index ?? 0]
+            ? withAlpha(HwColor.primary, 0.15) : '#1A000000')
+          .border({
+            width: 1,
+            color: this.value === this.control.optionValues[index ?? 0]
+              ? HwColor.primary : '#1A000000'
+          })
+          .margin({ bottom: 8 })
+          .enabled(this.control.writable)
+          .onClick(() => {
+            this.onChanged(this.control.optionValues[index ?? 0]);
+          })
+      }, (option: string, index?: number) => `${index ?? 0}_${option}`)
+    }
+    .width('100%')
+  }
+
+  // 文本输入
+  @Builder
+  compactText() {
+    TextInput({ text: this.draft, placeholder: '请输入' })
+      .enabled(this.control.writable)
+      .fontSize(14)
+      .maxLength(200)
+      .enterKeyType(EnterKeyType.Done)
+      .onChange((value: string) => {
+        this.draft = value;
+      })
+      .onSubmit(() => {
+        this.commitText();
+      })
+      .onBlur(() => {
+        this.commitText();
+      })
+      .width('100%')
+  }
+
+  // 只读读数：大数值
+  @Builder
+  compactReadout() {
+    Text(this.readoutText())
+      .fontFamily(this.appFontFamily(this.readoutText()))
+      .fontWeight(this.appFontWeight())
+      .fontSize(22)
+      .fontWeight(FontWeight.Bold)
+      .fontColor(HwColor.primary)
+      .maxLines(1)
+      .textOverflow({ overflow: TextOverflow.Ellipsis })
+  }
+
+  /** 分段开关的轨道色：浅色模式浅灰，深色模式深灰 */
+  private segmentTrackColor(): string {
+    return this.isDarkMode ? '#27272D' : '#F0F1F4';
+  }
+
+  /** 分段开关里选中段的投影：很淡的一层，用来把白色选中段从灰色轨道上托起来 */
+  private segmentShadow(selected: boolean): ShadowOptions {
+    const none: ShadowOptions = { radius: 0, color: Color.Transparent, offsetX: 0, offsetY: 0 };
+    const raised: ShadowOptions = { radius: 6, color: '#1F000000', offsetX: 0, offsetY: 1 };
+    return selected ? raised : none;
+  }
+
+  /** 是否为当前选中的选项（index 是 ForEach 给出的下标） */
+  private isOptionSelected(index?: number): boolean {
+    return this.value === this.control.optionValues[index ?? 0];
+  }
+
+  // 分段开关：灰色轨道 + 白色选中段，各段等宽占满一行
+  @Builder
+  segmentedSelect() {
+    Row({ space: 3 }) {
+      ForEach(this.control.options, (option: string, index?: number) => {
+        Text(option)
+          .fontFamily(this.appFontFamily(option))
+          .fontWeight(this.isOptionSelected(index) ? FontWeight.Medium : this.appFontWeight())
+          .fontSize(13)
+          .fontColor(this.isOptionSelected(index) ? HwColor.textPrimary : HwColor.textSecondary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .textAlign(TextAlign.Center)
+          .height(34)
+          .layoutWeight(1)
+          .borderRadius(HwRadius.small)
+          .backgroundColor(this.isOptionSelected(index) ? HwColor.surface : Color.Transparent)
+          .shadow(this.segmentShadow(this.isOptionSelected(index)))
+          .enabled(this.control.writable)
+          .onClick(() => {
+            this.onChanged(this.control.optionValues[index ?? 0]);
+          })
+      }, (option: string, index?: number) => `seg_${index ?? 0}_${option}_${this.isOptionSelected(index) ? 1 : 0}_${this.isDarkMode ? 1 : 0}`)
+    }
+    .width('100%')
+    .padding(3)
+    .borderRadius(HwRadius.control)
+    .backgroundColor(this.segmentTrackColor())
+    .alignItems(VerticalAlign.Center)
+  }
+
+  // 整行卡片（场景动作选择页使用）
+  @Builder
+  wideContent() {
+    Row() {
+      Text(this.control.label)
+        .fontFamily(this.appFontFamily(this.control.label))
+        .fontWeight(this.appFontWeight())
+        .fontSize(15)
+        .fontColor(HwColor.textPrimary)
+      Blank()
+      if (this.unitText().length > 0 &&
+        !this.isSteppedControl()) {
+        Text(this.unitText())
+          .fontFamily(this.appFontFamily(this.unitText()))
+          .fontWeight(this.appFontWeight())
+          .fontSize(12)
+          .fontColor(HwColor.textSecondary)
+      }
+    }
+    .width('100%')
+
+    if (this.control.type === CapabilityControlType.TOGGLE) {
+      Toggle({ type: ToggleType.Switch, isOn: this.boolOf(this.value) })
+        .enabled(this.control.writable)
+        .selectedColor(this.accent())
+        .switchPointColor(Color.White)
+        .onChange((isOn: boolean) => {
+          if (isOn === this.boolOf(this.lastValue)) {
+            return;
+          }
+          this.onChanged(isOn);
+        })
+    }
+
+    if (this.control.type === CapabilityControlType.SLIDER) {
+      Slider({
+        value: this.numberOf(this.value),
+        min: this.control.min,
+        max: this.control.max,
+        step: this.control.step,
+        style: SliderStyle.OutSet
+      })
+        .enabled(this.control.writable)
+        .selectedColor(this.accent())
+        .trackColor('#1A000000')
+        .blockColor(Color.White)
+        .onChange((value: number, mode: SliderChangeMode) => {
+          if (mode !== SliderChangeMode.End && mode !== SliderChangeMode.Click) {
+            return;
+          }
+          if (value === this.numberOf(this.lastValue)) {
+            return;
+          }
+          this.onChanged(value);
+        })
+
+      Text(this.sliderText())
+        .fontFamily(this.appFontFamily(this.sliderText()))
+        .fontWeight(this.appFontWeight())
+        .fontSize(20)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(HwColor.textPrimary)
+    }
+
+    if (this.isSteppedControl()) {
+      Row({ space: 8 }) {
+        IconCircleButton({
+          symbol: $r('sys.symbol.minus'),
+          buttonSize: 36,
+          iconSize: 18,
+          buttonEnabled: this.control.writable && this.hasValue() &&
+            this.displayValue() > this.controlMin(),
+          onAction: () => {
+            this.stepSteppedValue(-1);
+          }
+        })
+        Slider({
+          value: this.displayValue(),
+          min: this.controlMin(),
+          max: this.controlMax(),
+          step: this.controlStep(),
+          style: SliderStyle.OutSet
+        })
+          .layoutWeight(1)
+          .enabled(this.control.writable)
+          .selectedColor(this.accent())
+          .trackColor('#1A000000')
+          .blockColor(Color.White)
+          .onChange((value: number, mode: SliderChangeMode) => {
+            if (mode !== SliderChangeMode.End && mode !== SliderChangeMode.Click) {
+              return;
+            }
+            if (value === this.lastDisplayValue()) {
+              return;
+            }
+            this.onChanged(this.commitDisplayValue(value));
+          })
+        IconCircleButton({
+          symbol: $r('sys.symbol.plus'),
+          buttonSize: 36,
+          iconSize: 18,
+          buttonEnabled: this.control.writable && this.hasValue() &&
+            this.displayValue() < this.controlMax(),
+          onAction: () => {
+            this.stepSteppedValue(1);
+          }
+        })
+      }
+      .width('100%')
+
+      Text(this.steppedText())
+        .fontFamily(this.appFontFamily(this.steppedText()))
+        .fontWeight(this.appFontWeight())
+        .fontSize(20)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(HwColor.textPrimary)
+    }
+
+    if (this.control.type === CapabilityControlType.TEXT) {
+      TextInput({ text: this.draft, placeholder: '请输入' })
+        .enabled(this.control.writable)
+        .maxLength(200)
+        .enterKeyType(EnterKeyType.Done)
+        .onChange((value: string) => {
+          this.draft = value;
+        })
+        .onSubmit(() => {
+          this.commitText();
+        })
+        .onBlur(() => {
+          this.commitText();
+        })
+    }
+
+    if (this.control.type === CapabilityControlType.SELECT) {
+      if (this.segmented && this.control.options.length >= 2 && this.control.options.length <= 4) {
+        this.segmentedSelect()
+      } else if (this.selectSingleRow) {
+        // 单行等宽摆放：所有挡位/模式按钮占满一排（对齐米家）
+        Row({ space: 8 }) {
+          ForEach(this.control.options, (option: string, index?: number) => {
+            Text(option)
+              .fontFamily(this.appFontFamily(option))
+              .fontWeight(this.appFontWeight())
+              .fontSize(13)
+              .fontColor(this.value === this.control.optionValues[index ?? 0]
+                ? HwColor.primary : HwColor.textPrimary)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .textAlign(TextAlign.Center)
+              .height(40)
+              .constraintSize({ minWidth: 56 })
+              .padding({ left: 8, right: 8 })
+              .borderRadius(HwRadius.control)
+              .backgroundColor(this.value === this.control.optionValues[index ?? 0]
+                ? withAlpha(HwColor.primary, 0.15) : '#1A000000')
+              .border({
+                width: 1,
+                color: this.value === this.control.optionValues[index ?? 0]
+                  ? HwColor.primary : '#1A000000'
+              })
+              .clip(true)
+              .enabled(this.control.writable)
+              .layoutWeight(1)
+              .onClick(() => {
+                this.onChanged(this.control.optionValues[index ?? 0]);
+              })
+          }, (option: string, index?: number) => `row_${index ?? 0}_${option}`)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      } else {
+      Flex({
+        wrap: FlexWrap.Wrap,
+        justifyContent: FlexAlign.SpaceBetween,
+        alignItems: ItemAlign.Start
+      }) {
+        ForEach(this.control.options, (option: string, index?: number) => {
+          Column() {
+            Column({ space: 4 }) {
+              Text(option)
+                .fontFamily(this.appFontFamily(option))
+                .fontWeight(this.appFontWeight())
+                .fontSize(14)
+                .fontColor(this.value === this.control.optionValues[index ?? 0]
+                  ? HwColor.primary : HwColor.textPrimary)
+                .maxLines(2)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .textAlign(TextAlign.Center)
+            }
+            .width('100%')
+            .constraintSize({ minHeight: 56 })
+            .justifyContent(FlexAlign.Center)
+            .alignItems(HorizontalAlign.Center)
+            .borderRadius(HwRadius.control)
+            .backgroundColor(this.value === this.control.optionValues[index ?? 0]
+              ? withAlpha(HwColor.primary, 0.15) : '#1A000000')
+            .border({
+              width: 1,
+              color: this.value === this.control.optionValues[index ?? 0]
+                ? HwColor.primary : '#1A000000'
+            })
+            .clip(true)
+            .enabled(this.control.writable)
+            .onClick(() => {
+              this.onChanged(this.control.optionValues[index ?? 0]);
+            })
+          }
+          .width('48.5%')
+          .margin({ bottom: 10 })
+        }, (option: string, index?: number) => `${index ?? 0}_${option}`)
+      }
+      .width('100%')
+      }
+    }
+
+    if (this.control.type === CapabilityControlType.READOUT) {
+      Text(this.readoutText())
+        .fontFamily(this.appFontFamily(this.readoutText()))
+        .fontWeight(this.appFontWeight())
+        .fontSize(20)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(HwColor.textPrimary)
+    }
+  }
+}

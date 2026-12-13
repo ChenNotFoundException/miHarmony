@@ -1,0 +1,96 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "card_text",
+      "value": "#1B1B1F"
+    },
+    {
+      "name": "card_text_secondary",
+      "value": "#7C7C84"
+    },
+    {
+      "name": "card_soft",
+      "value": "#F0F1F4"
+    },
+    {
+      "name": "card_track_off",
+      "value": "#D5D6DC"
+    },
+    {
+      "name": "card_accent",
+      "value": "#30B566"
+    },
+    {
+      "name": "card_error",
+      "value": "#D94838"
+    },
+    {
+      "name": "card_tone_light",
+      "value": "#FFA726"
+    },
+    {
+      "name": "card_tone_cool",
+      "value": "#3D8BFF"
+    },
+    {
+      "name": "card_tone_fresh",
+      "value": "#22B57F"
+    },
+    {
+      "name": "card_tone_tech",
+      "value": "#7C6CF0"
+    },
+    {
+      "name": "card_tone_neutral",
+      "value": "#5C5C66"
+    },
+    {
+      "name": "card_tone_light_soft",
+      "value": "#FFF0D4"
+    },
+    {
+      "name": "card_tone_cool_soft",
+      "value": "#DBE9FF"
+    },
+    {
+      "name": "card_tone_fresh_soft",
+      "value": "#D6F5E7"
+    },
+    {
+      "name": "card_tone_tech_soft",
+      "value": "#E9E6FF"
+    },
+    {
+      "name": "card_tone_neutral_soft",
+      "value": "#E7E9EE"
+    },
+    {
+      "name": "card_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "card_fill",
+      "value": "#1B1B1F"
+    },
+    {
+      "name": "card_on_icon",
+      "value": "#F3F4F6"
+    },
+    {
+      "name": "card_air_good",
+      "value": "#30B566"
+    },
+    {
+      "name": "card_air_fair",
+      "value": "#F0A020"
+    },
+    {
+      "name": "card_air_poor",
+      "value": "#D94838"
+    }
+  ]
+}

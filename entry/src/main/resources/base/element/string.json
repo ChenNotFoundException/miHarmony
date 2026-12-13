@@ -1,0 +1,56 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "小米家庭/MIoT 控制"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "鸿米"
+    },
+    {
+      "name": "form_quick_switch_display_name",
+      "value": "快捷开关"
+    },
+    {
+      "name": "form_quick_switch_desc",
+      "value": "在桌面直接开关一台设备"
+    },
+    {
+      "name": "form_device_switch_display_name",
+      "value": "设备开关"
+    },
+    {
+      "name": "form_device_switch_desc",
+      "value": "一台设备的开关和状态"
+    },
+    {
+      "name": "form_all_devices_display_name",
+      "value": "全部设备"
+    },
+    {
+      "name": "form_all_devices_desc",
+      "value": "全部开关和 4 台常用设备"
+    },
+    {
+      "name": "form_device_grid_display_name",
+      "value": "设备网格"
+    },
+    {
+      "name": "form_device_grid_desc",
+      "value": "全部开关和最多 11 台设备"
+    },
+    {
+      "name": "form_environment_display_name",
+      "value": "室内环境"
+    },
+    {
+      "name": "form_environment_desc",
+      "value": "温度、湿度和空气质量"
+    }
+  ]
+}

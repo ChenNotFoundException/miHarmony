@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>miharmony icon background layer, full bleed (the system applies the icon shape mask)</title>
+  <defs>
+    <linearGradient id="miharmony-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3FD089"/>
+      <stop offset="1" stop-color="#1F9D55"/>
+    </linearGradient>
+    <radialGradient id="miharmony-sheen" cx="0.28" cy="0.18" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="1024" height="1024" fill="url(#miharmony-bg)"/>
+  <rect x="0" y="0" width="1024" height="1024" fill="url(#miharmony-sheen)"/>
+</svg>

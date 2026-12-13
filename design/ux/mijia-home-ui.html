@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>米家风格 · 智能家居界面设计（开关篇）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --canvas:#e8eaee;--canvas-sub:#6b6b73;
+  --bg:#f3f4f6;--card:#fff;--card-2:#f0f1f4;--track:#e2e3e7;--knob:#d5d6dc;
+  --text:#1b1b1f;--text-2:#7c7c84;--text-3:#a4a4ac;--line:#ececef;
+  --accent:#30b566;--accent-soft:#e3f5eb;
+  --warm:#ffa726;--cool:#3d8bff;--fresh:#22b57f;--violet:#7c6cf0;--neutral:#5c5c66;
+  --warm-bg:linear-gradient(150deg,#fff0d4 0%,#fffaf1 55%,#fff 100%);
+  --cool-bg:linear-gradient(150deg,#dbe9ff 0%,#f2f7ff 55%,#fff 100%);
+  --fresh-bg:linear-gradient(150deg,#d6f5e7 0%,#eefbf5 55%,#fff 100%);
+  --violet-bg:linear-gradient(150deg,#e9e6ff 0%,#f5f4ff 55%,#fff 100%);
+  --neutral-bg:linear-gradient(150deg,#e7e9ee 0%,#f5f6f8 55%,#fff 100%);
+  --shadow:0 6px 18px rgba(30,30,60,.07),0 1px 2px rgba(30,30,60,.04);
+  --r-xl:24px;--r-lg:20px;--r-md:14px;--r-sm:10px;
+}
+body.dark{
+  --canvas:#0b0c0f;--canvas-sub:#9a9aa2;
+  --bg:#0e0e10;--card:#1b1b1f;--card-2:#27272d;--track:#383840;--knob:#55555f;
+  --text:#f1f1f3;--text-2:#9a9aa3;--text-3:#6e6e78;--line:#28282e;
+  --accent:#3ccb7b;--accent-soft:#1d3a2a;--neutral:#a5a5b2;
+  --warm-bg:linear-gradient(150deg,#3b2f1b 0%,#262019 55%,#1b1b1f 100%);
+  --cool-bg:linear-gradient(150deg,#1b2a44 0%,#1f2430 55%,#1b1b1f 100%);
+  --fresh-bg:linear-gradient(150deg,#16332a 0%,#1c2722 55%,#1b1b1f 100%);
+  --violet-bg:linear-gradient(150deg,#2a2545 0%,#221f30 55%,#1b1b1f 100%);
+  --neutral-bg:linear-gradient(150deg,#2a2a31 0%,#222227 55%,#1b1b1f 100%);
+  --shadow:0 6px 18px rgba(0,0,0,.45);
+}
+html,body{background:var(--canvas);color:var(--text);font-family:"MiSans","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;transition:background .3s}
+body{min-height:100vh}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+
+/* ---------- canvas ---------- */
+.canvas{max-width:1640px;margin:0 auto;padding:40px 32px 64px}
+.canvas-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:30px}
+.canvas-head h1{font-size:26px;font-weight:700;letter-spacing:.5px}
+.canvas-head p{color:var(--canvas-sub);font-size:14px;margin-top:6px;line-height:1.6}
+.theme-toggle{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--canvas-sub);padding-bottom:4px}
+.phones{display:flex;gap:44px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.frame-wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+.frame-caption{text-align:center;max-width:400px}
+.frame-caption b{font-size:15px}
+.frame-caption span{display:block;font-size:12px;color:var(--canvas-sub);margin-top:4px;line-height:1.6}
+.device{padding:12px;border-radius:58px;background:linear-gradient(160deg,#4a4a52,#141416 35%,#0a0a0b);box-shadow:0 30px 70px rgba(0,0,0,.35),inset 0 0 0 1.5px rgba(255,255,255,.08)}
+.phone{width:375px;height:812px;border-radius:46px;background:var(--bg);overflow:hidden;position:relative;display:flex;flex-direction:column;color:var(--text);font-size:14px;transition:background .3s}
+.phone *{scrollbar-width:none}
+.phone ::-webkit-scrollbar{display:none}
+.home-indicator{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--text);opacity:.85;pointer-events:none;z-index:5}
+.toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,8px);background:rgba(20,20,24,.85);color:#fff;padding:9px 16px;border-radius:12px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:60;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+body.dark .toast{background:rgba(70,70,78,.92)}
+
+/* ---------- phone chrome ---------- */
+.statusbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font-size:15px;font-weight:600;flex:none;position:relative}
+.statusbar .hole{position:absolute;left:50%;top:12px;width:12px;height:12px;border-radius:50%;background:#000;box-shadow:inset 0 0 0 1px #1c1c1c}
+.sb-icons{display:flex;gap:5px;align-items:center;color:var(--text)}
+.page{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 16px 20px;position:relative}
+.navbar{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;flex:none}
+.navbar .nav-title{font-size:17px;font-weight:600}
+.nav-btn{width:40px;height:40px;border:0;background:none;color:var(--text);display:grid;place-items:center;cursor:pointer}
+.tabbar{flex:none;height:76px;display:flex;padding:8px 10px 22px;background:var(--bg);border-top:1px solid var(--line)}
+.tab{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;font-size:11px;color:var(--text-3);cursor:pointer}
+.tab.active{color:var(--accent)}
+
+/* ---------- switches ---------- */
+.switch{position:relative;display:inline-block;width:44px;height:26px;flex:none;cursor:pointer}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;border-radius:13px;background:var(--knob);transition:.25s}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.25s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+.switch input:disabled+span{opacity:.4}
+.switch.sm{width:36px;height:20px}
+.switch.sm span{border-radius:10px}
+.switch.sm span::after{width:14px;height:14px}
+.switch.sm input:checked+span::after{transform:translateX(16px)}
+.switch.lg{width:52px;height:30px}
+.switch.lg span{border-radius:15px}
+.switch.lg span::after{width:24px;height:24px}
+.switch.lg input:checked+span::after{transform:translateX(22px)}
+.switch.mixed input:checked+span::after{transform:translateX(9px)}
+.switch.mixed span::before{content:"";position:absolute;left:8px;top:11px;width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.45)}
+.switch.mixed.sm span::before{top:8px;width:20px}
+.switch.mixed.lg span::before{top:13px;width:32px}
+
+.power{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--knob);background:transparent;color:var(--text-3);display:grid;place-items:center;cursor:pointer;transition:.25s;flex:none;padding:0}
+.power .ic{width:18px;height:18px}
+.power:hover{border-color:var(--text-2);color:var(--text-2)}
+.power.on,.card.on .power{background:var(--text);border-color:var(--text);color:var(--bg)}
+.power.lg{width:46px;height:46px}
+.power.lg .ic{width:24px;height:24px}
+
+.range{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:28px;background:transparent;outline:none;margin:0}
+.range::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) calc(var(--p,0)*100%),var(--track) 0)}
+.range::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.06);box-shadow:0 2px 6px rgba(0,0,0,.2);margin-top:-8px}
+.range::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+.range::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.06);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.range.sm::-webkit-slider-thumb{width:18px;height:18px;margin-top:-6px}
+.range.sm::-moz-range-thumb{width:18px;height:18px}
+
+.seg{display:flex;background:var(--card-2);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;height:36px;border:0;background:transparent;border-radius:9px;color:var(--text-2);font:inherit;font-size:13px;cursor:pointer;transition:.2s;white-space:nowrap}
+.seg button.active{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+body:not(.dark) .seg button.active{background:#fff}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:30px;padding:0 13px;border-radius:15px;border:1.5px solid var(--line);background:transparent;color:var(--text-2);font:inherit;font-size:13px;cursor:pointer;transition:.2s}
+.chip.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.disabled{opacity:.4;pointer-events:none;transition:opacity .3s}
+
+.itog{width:62px;height:62px;border-radius:16px;border:1.5px solid var(--line);background:transparent;color:var(--text-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:inherit;font-size:11px;cursor:pointer;transition:.2s}
+.itog .ic{width:22px;height:22px}
+.itog.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.icon-toggles{display:flex;gap:8px;flex:1;justify-content:space-between}
+
+.btn-group{display:flex;background:var(--card-2);border-radius:14px;padding:3px;gap:2px;flex:1}
+.btn-group button{flex:1;height:44px;border:0;border-radius:11px;background:transparent;color:var(--text-2);font:inherit;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:.2s}
+.btn-group button .ic{width:20px;height:20px}
+.btn-group button.active{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+
+.hold{position:relative;width:100%;height:56px;border-radius:16px;border:0;background:var(--card-2);color:var(--text);font:inherit;font-size:14px;cursor:pointer;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.hold-fill{position:absolute;inset:0;background:var(--accent);transform:scaleX(var(--p,0));transform-origin:left;transition:transform .35s}
+.hold.holding .hold-fill,.hold.done .hold-fill{transition:none}
+.hold .txt{position:relative;z-index:1;font-weight:600;transition:color .2s}
+.hold.passed .txt,.hold.done .txt{color:#fff}
+
+/* ---------- home ---------- */
+.home-head{display:flex;justify-content:space-between;align-items:center;height:56px}
+.home-title{display:flex;align-items:center;gap:4px;font-size:24px;font-weight:700}
+.home-title .ic{width:20px;height:20px;color:var(--text-2);margin-top:4px}
+.home-actions{display:flex;gap:10px}
+.icon-btn{width:38px;height:38px;border-radius:13px;border:0;background:var(--card);color:var(--text);display:grid;place-items:center;box-shadow:var(--shadow);cursor:pointer}
+.icon-btn .ic{width:20px;height:20px}
+.rooms{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:4px 16px 12px}
+.rooms button{flex:none;height:34px;padding:0 15px;border-radius:17px;border:0;background:transparent;color:var(--text-2);font:inherit;font-size:14px;cursor:pointer;transition:.2s}
+.rooms button.active{background:var(--text);color:var(--bg);font-weight:600}
+.scenes{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 6px}
+.scene{flex:none;width:92px;height:76px;border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:13px;color:var(--text);border:0;cursor:pointer;transition:transform .15s;padding:0}
+.scene:active{transform:scale(.94)}
+.scene-ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card-2);color:var(--text);transition:.2s}
+.scene-ico .ic{width:18px;height:18px}
+.scene.running .scene-ico{background:var(--accent);color:#fff}
+.sec-head{display:flex;justify-content:space-between;align-items:center;margin:14px 0 10px}
+.sec-head h2{font-size:16px;font-weight:700;display:flex;align-items:baseline;gap:8px}
+.sec-head .sub{font-size:12px;color:var(--text-3);font-weight:400}
+.master-wrap{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.empty{grid-column:1/-1;text-align:center;color:var(--text-3);padding:48px 0;font-size:13px;display:none}
+.empty.show{display:block}
+.card{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow);transition:background .35s,transform .15s}
+.card.dev{display:flex;flex-direction:column;min-height:128px;padding:14px}
+.card.dev:active{transform:scale(.98)}
+.dev-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.dev-top .switch{margin-top:3px}
+.dev-icon{width:30px;height:30px;color:var(--text-3);transition:color .35s}
+.dev-icon .ic{width:26px;height:26px}
+.dev-name{font-size:15px;font-weight:600;color:var(--text);margin-top:auto}
+.dev-status{font-size:12px;color:var(--text-2);margin-top:4px;transition:color .35s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.on .dev-status{color:var(--accent)}
+.card.partial .dev-icon{color:var(--neutral)}
+.card.partial .dev-status{color:var(--text-2)}
+.card.on.t-light{background:var(--warm-bg)}.card.on.t-light .dev-icon{color:var(--warm)}
+.card.on.t-cool{background:var(--cool-bg)}.card.on.t-cool .dev-icon{color:var(--cool)}
+.card.on.t-fresh{background:var(--fresh-bg)}.card.on.t-fresh .dev-icon{color:var(--fresh)}
+.card.on.t-violet{background:var(--violet-bg)}.card.on.t-violet .dev-icon{color:var(--violet)}
+.card.on.t-neutral{background:var(--neutral-bg)}.card.on.t-neutral .dev-icon{color:var(--neutral)}
+.mini-range{margin-top:8px}
+
+/* ---------- lamp detail ---------- */
+.hero{display:flex;flex-direction:column;align-items:center;padding:16px 0 2px;position:relative}
+.lamp-glow{position:absolute;top:-70px;left:50%;transform:translateX(-50%);width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(255,190,80,.55) 0%,rgba(255,190,80,.18) 42%,rgba(255,190,80,0) 70%);opacity:0;transition:opacity .45s;pointer-events:none}
+.hero.on .lamp-glow{opacity:1}
+.big-switch{position:relative;z-index:1;width:140px;height:140px;border-radius:50%;border:6px solid var(--knob);background:var(--card);color:var(--text-3);display:grid;place-items:center;cursor:pointer;transition:.3s;box-shadow:var(--shadow);padding:0}
+.big-switch .ic{width:52px;height:52px;stroke-width:2}
+.hero.on .big-switch{border-color:var(--warm);background:var(--warm);color:#fff;box-shadow:0 12px 36px rgba(255,167,38,.35)}
+.hero-status{margin-top:14px;font-size:14px;color:var(--text-2);position:relative;z-index:1}
+.hero.on .hero-status{color:var(--accent)}
+.panel{background:var(--card);border-radius:var(--r-xl);padding:14px 16px;margin-top:12px;box-shadow:var(--shadow)}
+.panel-title{font-size:14px;font-weight:600;margin:2px 0 12px}
+.slider-block+.slider-block{margin-top:6px}
+.slider-label{display:flex;justify-content:space-between;font-size:13px;color:var(--text-2);padding:0 2px}
+.slider-label b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.slider-row{display:flex;align-items:center;gap:12px}
+.slider-row .side{color:var(--text-2);width:22px;display:grid;place-items:center;flex:none}
+.slider-row .side .ic{width:20px;height:20px}
+.row-toggle{display:flex;align-items:center;gap:12px;height:54px;border-bottom:1px solid var(--line)}
+.row-toggle:last-child{border-bottom:0}
+.ri{width:32px;height:32px;border-radius:10px;background:var(--card-2);display:grid;place-items:center;color:var(--text-2);flex:none}
+.ri .ic{width:18px;height:18px}
+.rt{flex:1;font-size:15px}
+.rt small{display:block;color:var(--text-3);font-size:12px;margin-top:2px}
+.link-row{display:flex;justify-content:space-between;align-items:center;font-size:15px;cursor:pointer}
+.link-row .ic{width:18px;height:18px;color:var(--text-3);transform:rotate(-90deg)}
+
+/* ---------- spec page ---------- */
+.spec section{margin-bottom:22px}
+.spec h3{font-size:15px;font-weight:700;margin:0 0 4px}
+.spec h3 em{font-style:normal;color:var(--text-3);font-weight:500;font-size:12px;margin-left:6px}
+.spec p{font-size:12px;color:var(--text-3);margin-bottom:10px;line-height:1.6}
+.demo{background:var(--card);border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.demo.col{flex-direction:column;align-items:stretch;gap:10px}
+.demo .lbl{font-size:12px;color:var(--text-3)}
+.demo .row-toggle{height:46px}
+.demo .row-toggle .rt{font-size:14px}
+
+/* ---------- canvas spec ---------- */
+.spec-canvas{margin-top:56px;background:var(--card);border-radius:24px;padding:28px 32px;box-shadow:var(--shadow);display:grid;grid-template-columns:repeat(3,1fr);gap:32px;color:var(--text)}
+.spec-canvas h3{font-size:15px;margin-bottom:14px}
+.swatches{display:flex;gap:8px 14px;flex-wrap:wrap}
+.sw{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2)}
+.sw i{width:22px;height:22px;border-radius:7px;display:inline-block;border:1px solid rgba(0,0,0,.08)}
+.spec-canvas ul{list-style:none;font-size:13px;color:var(--text-2);line-height:1.9}
+.spec-canvas ul b{color:var(--text);font-weight:600}
+@media (max-width:1100px){.spec-canvas{grid-template-columns:1fr}}
+@media (max-width:460px){
+  .canvas{padding:20px 6px 40px}
+  .device{padding:6px;border-radius:50px}
+  .phone{width:calc(100vw - 12px)}
+  .phones{gap:28px}
+  .canvas-head h1{font-size:21px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.6 1 1.5 1 2.5h6c0-1 .3-1.9 1-2.5A6 6 0 0 0 12 3z"/></symbol>
+    <symbol id="i-ac" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="6" rx="2"/><path d="M7 15v3"/><path d="M12 15v5"/><path d="M17 15v3"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5"/><path d="M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-purifier" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="9" r="2.5"/><path d="M9 16h6"/></symbol>
+    <symbol id="i-robot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 16.5h7"/></symbol>
+    <symbol id="i-curtain" viewBox="0 0 24 24"><path d="M3 4h18"/><path d="M5 4c0 5-1 10-2 13 3 0 5-3 5-7V4"/><path d="M19 4c0 5 1 10 2 13-3 0-5-3-5-7V4"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-warm" viewBox="0 0 24 24"><path d="M12 3a2 2 0 0 1 2 2v8.5a4 4 0 1 1-4 0V5a2 2 0 0 1 2-2z"/><path d="M12 10v5"/></symbol>
+    <symbol id="i-cool" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M3.3 7l17.4 10"/><path d="M3.3 17L20.7 7"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h14"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14"/><path d="M16 5v14"/></symbol>
+  </defs>
+</svg>
+
+<div class="canvas">
+  <div class="canvas-head">
+    <div>
+      <h1>米家风格 · 智能家居界面设计</h1>
+      <p>首页 / 设备控制页 / 开关样式规范 —— 页面里的每个开关都可以点击、拖动或长按体验</p>
+    </div>
+    <div class="theme-toggle">深色模式
+      <label class="switch"><input type="checkbox" id="themeSwitch"><span></span></label>
+    </div>
+  </div>
+
+  <div class="phones">
+
+    <!-- ================= 1. 首页 ================= -->
+    <div class="frame-wrap">
+      <div class="device">
+        <div class="phone" id="ph-home">
+          <div class="statusbar"><span>9:41</span><span class="hole"></span>
+            <span class="sb-icons">
+              <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 13 0"/><path d="M4 7a6.5 6.5 0 0 1 8 0"/><circle cx="8" cy="10.3" r="1" fill="currentColor" stroke="none"/></svg>
+              <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="3" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3" width="12" height="6" rx="1.5" fill="currentColor"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+            </span>
+          </div>
+          <div class="page">
+            <header class="home-head">
+              <div class="home-title">我的家 <svg class="ic"><use href="#i-chev"/></svg></div>
+              <div class="home-actions">
+                <button class="icon-btn" title="添加设备"><svg class="ic"><use href="#i-plus"/></svg></button>
+                <button class="icon-btn" title="消息"><svg class="ic"><use href="#i-bell"/></svg></button>
+              </div>
+            </header>
+
+            <div class="rooms" id="rooms">
+              <button class="active" data-room="all">全部</button>
+              <button data-room="客厅">客厅</button>
+              <button data-room="卧室">卧室</button>
+              <button data-room="书房">书房</button>
+              <button data-room="厨房">厨房</button>
+            </div>
+
+            <div class="scenes">
+              <button class="scene" data-action="on"><span class="scene-ico"><svg class="ic"><use href="#i-home"/></svg></span><span class="sc-name">回家</span></button>
+              <button class="scene" data-action="off"><span class="scene-ico"><svg class="ic"><use href="#i-lock"/></svg></span><span class="sc-name">离家</span></button>
+              <button class="scene" data-action="off"><span class="scene-ico"><svg class="ic"><use href="#i-moon"/></svg></span><span class="sc-name">睡眠</span></button>
+              <button class="scene"><span class="scene-ico"><svg class="ic"><use href="#i-sun"/></svg></span><span class="sc-name">起床</span></button>
+              <button class="scene"><span class="scene-ico"><svg class="ic"><use href="#i-tv"/></svg></span><span class="sc-name">观影</span></button>
+              <button class="scene"><span class="scene-ico"><svg class="ic"><use href="#i-book"/></svg></span><span class="sc-name">阅读</span></button>
+            </div>
+
+            <div class="sec-head">
+              <h2>设备<span class="sub" id="devCount"></span></h2>
+              <div class="master-wrap"><span>全部开关</span>
+                <label class="switch"><input type="checkbox" id="masterSwitch"><span></span></label>
+              </div>
+            </div>
+
+            <div class="grid" id="grid">
+              <div class="card dev on t-light" data-room="客厅" data-on="已开启 · 亮度 80%" data-off="已关闭">
+                <div class="dev-top"><span class="dev-icon"><svg class="ic"><use href="#i-bulb"/></svg></span><button class="power on" aria-label="客厅吸顶灯 电源"><svg class="ic"><use href="#i-power"/></svg></button></div>
+                <div class="dev-name">客厅吸顶灯</div>
+                <div class="dev-status">已开启 · 亮度 80%</div>
+              </div>
+              <div class="card dev t-cool" data-room="卧室" data-on="已开启 · 26°C 制冷" data-off="已关闭">
+                <div class="dev-top"><span class="dev-icon"><svg class="ic"><use href="#i-ac"/></svg></span><button class="power" aria-label="卧室空调 电源"><svg class="ic"><use href="#i-power"/></svg></button></div>
+                <div class="dev-name">卧室空调</div>
+                <div class="dev-status">已关闭</div>
+              </div>
+              <div class="card dev on t-neutral" data-room="书房" data-on="已开启 · 23.5 W" data-off="已关闭">
+                <div class="dev-top"><span class="dev-icon"><svg class="ic"><use href="#i-plug"/></svg></span><label class="switch"><input type="checkbox" checked aria-label="智能插座 电源"><span></span></label></div>
+                <div class="dev-name">智能插座</div>
+                <div class="dev-status">已开启 · 23.5 W</div>
+              </div>
+              <div class="card dev on t-fresh" data-room="客厅" data-on="已开启 · PM2.5 12 优" data-off="已关闭">
+                <div class="dev-top"><span class="dev-icon"><svg class="ic"><use href="#i-purifier"/></svg></span><button class="power on" aria-label="空气净化器 电源"><svg class="ic"><use href="#i-power"/></svg></button></div>
+                <div class="dev-name">空气净化器</div>
+                <div class="dev-status">已开启 · PM2.5 12 优</div>
+              </div>
+              <div class="card dev t-violet" data-room="客厅" data-on="清扫中 · 剩余 35 分钟" data-off="已关闭">
+                <div class="dev-top"><span class="dev-icon"><svg class="ic"><use href="#i-robot"/></svg></span><button class="power" aria-label="扫地机器人 电源"><svg class="ic"><use href="#i-power"/></svg></button></div>
+                <div class="dev-name">扫地机器人</div>
+                <div class="dev-status">已关闭</div>
+              </div>
+              <div class="card dev partial t-neutral" data-room="卧室" id="curtainCard">
+                <div class="dev-top"><span class="dev-icon"><svg class="ic"><use href="#i-curtain"/></svg></span></div>
+                <div class="dev-name">卧室窗帘</div>
+                <div class="dev-status" id="curtainStatus">已打开 60%</div>
+                <div class="mini-range"><input type="range" class="range sm" id="curtainRange" min="0" max="100" value="60" aria-label="窗帘开合度"></div>
+              </div>
+              <div class="empty" id="empty">该房间暂无设备<br>点击右上角「+」添加</div>
+            </div>
+          </div>
+          <nav class="tabbar">
+            <button class="tab active"><svg class="ic"><use href="#i-home"/></svg>米家</button>
+            <button class="tab"><svg class="ic"><use href="#i-bag"/></svg>有品</button>
+            <button class="tab"><svg class="ic"><use href="#i-spark"/></svg>智能</button>
+            <button class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</button>
+          </nav>
+          <div class="home-indicator"></div>
+          <div class="toast"></div>
+        </div>
+      </div>
+      <div class="frame-caption"><b>① 米家首页</b><span>房间切换 · 场景开关 · 设备卡片的电源按钮 / 拨动开关 / 滑动开关 · 「全部开关」总控（部分开启时显示中间态）</span></div>
+    </div>
+
+    <!-- ================= 2. 台灯控制页 ================= -->
+    <div class="frame-wrap">
+      <div class="device">
+        <div class="phone" id="ph-lamp">
+          <div class="statusbar"><span>9:41</span><span class="hole"></span>
+            <span class="sb-icons">
+              <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 13 0"/><path d="M4 7a6.5 6.5 0 0 1 8 0"/><circle cx="8" cy="10.3" r="1" fill="currentColor" stroke="none"/></svg>
+              <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="3" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3" width="12" height="6" rx="1.5" fill="currentColor"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+            </span>
+          </div>
+          <div class="navbar"><button class="nav-btn"><svg class="ic"><use href="#i-back"/></svg></button><div class="nav-title">米家智能台灯 Pro</div><button class="nav-btn"><svg class="ic"><use href="#i-more"/></svg></button></div>
+          <div class="page">
+            <div class="hero on" id="lampHero">
+              <div class="lamp-glow"></div>
+              <button class="big-switch" id="lampPower" aria-label="台灯开关"><svg class="ic"><use href="#i-power"/></svg></button>
+              <div class="hero-status" id="lampStatus"></div>
+            </div>
+            <div id="lampControls">
+              <div class="panel">
+                <div class="slider-block">
+                  <div class="slider-label"><span>亮度</span><b id="briVal">80%</b></div>
+                  <div class="slider-row"><span class="side"><svg class="ic"><use href="#i-moon"/></svg></span><input type="range" class="range" id="briRange" min="1" max="100" value="80"><span class="side"><svg class="ic"><use href="#i-sun"/></svg></span></div>
+                </div>
+                <div class="slider-block">
+                  <div class="slider-label"><span>色温</span><b id="tempVal"></b></div>
+                  <div class="slider-row"><span class="side"><svg class="ic"><use href="#i-warm"/></svg></span><input type="range" class="range" id="tempRange" min="0" max="100" value="55"><span class="side"><svg class="ic"><use href="#i-cool"/></svg></span></div>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-title">灯光场景</div>
+                <div class="seg" id="lampScenes">
+                  <button data-p="[100,80]">阅读</button>
+                  <button data-p="[90,95]" class="active">工作</button>
+                  <button data-p="[8,5]">夜灯</button>
+                  <button data-p="[45,15]">氛围</button>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="row-toggle"><span class="ri"><svg class="ic"><use href="#i-eye"/></svg></span><span class="rt">护眼模式<small>降低蓝光，缓解视疲劳</small></span><label class="switch"><input type="checkbox" data-name="护眼模式"><span></span></label></div>
+                <div class="row-toggle"><span class="ri"><svg class="ic"><use href="#i-timer"/></svg></span><span class="rt">定时关闭<small>到时自动熄灯</small></span><label class="switch"><input type="checkbox" data-name="定时关闭" checked><span></span></label></div>
+                <div class="chips" data-single style="margin-top:12px"><button class="chip">10 分钟</button><button class="chip active">30 分钟</button><button class="chip">1 小时</button><button class="chip">2 小时</button></div>
+              </div>
+              <div class="panel link-row">设备设置<svg class="ic"><use href="#i-chev"/></svg></div>
+            </div>
+          </div>
+          <div class="home-indicator"></div>
+          <div class="toast"></div>
+        </div>
+      </div>
+      <div class="frame-caption"><b>② 设备控制页 · 智能台灯</b><span>大号主开关 · 亮度 / 色温滑动开关 · 场景分段开关 · 功能拨动开关 · 定时标签开关</span></div>
+    </div>
+
+    <!-- ================= 3. 开关样式规范 ================= -->
+    <div class="frame-wrap">
+      <div class="device">
+        <div class="phone" id="ph-spec">
+          <div class="statusbar"><span>9:41</span><span class="hole"></span>
+            <span class="sb-icons">
+              <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 13 0"/><path d="M4 7a6.5 6.5 0 0 1 8 0"/><circle cx="8" cy="10.3" r="1" fill="currentColor" stroke="none"/></svg>
+              <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="3" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3" width="12" height="6" rx="1.5" fill="currentColor"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+            </span>
+          </div>
+          <div class="navbar"><button class="nav-btn"><svg class="ic"><use href="#i-back"/></svg></button><div class="nav-title">开关样式规范</div><button class="nav-btn"><svg class="ic"><use href="#i-more"/></svg></button></div>
+          <div class="page spec" id="specPage">
+            <section>
+              <h3>1. 拨动开关<em>Toggle</em></h3>
+              <p>功能项与总控开关，小 / 中 / 大三种尺寸；第 4 个为「部分开启」中间态，第 5 个为禁用态。</p>
+              <div class="demo">
+                <label class="switch sm"><input type="checkbox"><span></span></label>
+                <label class="switch"><input type="checkbox" checked><span></span></label>
+                <label class="switch lg"><input type="checkbox" checked><span></span></label>
+                <label class="switch mixed"><input type="checkbox" checked><span></span></label>
+                <label class="switch"><input type="checkbox" disabled><span></span></label>
+              </div>
+            </section>
+            <section>
+              <h3>2. 电源按钮开关<em>Power Button</em></h3>
+              <p>设备卡片右上角，点按切换开 / 关，开启时反色填充。</p>
+              <div class="demo">
+                <button class="power" aria-label="电源 关"><svg class="ic"><use href="#i-power"/></svg></button>
+                <button class="power on" aria-label="电源 开"><svg class="ic"><use href="#i-power"/></svg></button>
+                <button class="power lg" aria-label="大号电源 关"><svg class="ic"><use href="#i-power"/></svg></button>
+                <button class="power lg on" aria-label="大号电源 开"><svg class="ic"><use href="#i-power"/></svg></button>
+                <span class="lbl">关 / 开 · 标准 34px 与大号 46px</span>
+              </div>
+            </section>
+            <section>
+              <h3>3. 图标开关<em>Icon Toggle</em></h3>
+              <p>功能快捷开关，可多个同时生效，激活时显示品牌绿。</p>
+              <div class="demo"><div class="icon-toggles">
+                <button class="itog active"><svg class="ic"><use href="#i-timer"/></svg>定时</button>
+                <button class="itog"><svg class="ic"><use href="#i-moon"/></svg>夜灯</button>
+                <button class="itog"><svg class="ic"><use href="#i-eye"/></svg>护眼</button>
+                <button class="itog"><svg class="ic"><use href="#i-mic"/></svg>声控</button>
+              </div></div>
+            </section>
+            <section>
+              <h3>4. 分段开关<em>Segmented</em></h3>
+              <p>互斥的模式选择，适合 2 ~ 4 个选项。</p>
+              <div class="demo col">
+                <div class="seg"><button>制冷</button><button class="active">制热</button><button>送风</button><button>除湿</button></div>
+                <div class="seg"><button>低速</button><button class="active">自动</button><button>高速</button></div>
+              </div>
+            </section>
+            <section>
+              <h3>5. 滑动开关<em>Slider Switch</em></h3>
+              <p>滑到 0% 即关闭，离开 0% 即开启，调节与开关合一。</p>
+              <div class="demo col">
+                <div class="slider-row"><span class="side"><svg class="ic"><use href="#i-moon"/></svg></span><input type="range" class="range" id="specSlider" min="0" max="100" value="65"><span class="side"><svg class="ic"><use href="#i-sun"/></svg></span></div>
+                <div class="lbl">当前状态：<b id="specSliderStatus" style="color:var(--accent)">已开启 · 65%</b></div>
+              </div>
+            </section>
+            <section>
+              <h3>6. 按钮组开关<em>Button Group</em></h3>
+              <p>点动控制类设备，例如窗帘的开 / 停 / 关。</p>
+              <div class="demo"><div class="btn-group">
+                <button><svg class="ic"><use href="#i-up"/></svg>打开</button>
+                <button class="active"><svg class="ic"><use href="#i-pause"/></svg>暂停</button>
+                <button><svg class="ic"><use href="#i-chev"/></svg>关闭</button>
+              </div></div>
+            </section>
+            <section>
+              <h3>7. 标签开关<em>Chip Toggle</em></h3>
+              <p>可多选的模式标签，适合 3 ~ 5 个短选项。</p>
+              <div class="demo"><div class="chips">
+                <button class="chip active">节能</button><button class="chip">静音</button><button class="chip active">除菌</button><button class="chip">快速</button><button class="chip">柔风</button>
+              </div></div>
+            </section>
+            <section>
+              <h3>8. 总开关<em>Master Switch</em></h3>
+              <p>关闭总开关后，子开关置灰且不可操作。</p>
+              <div class="demo col">
+                <div class="row-toggle"><span class="ri"><svg class="ic"><use href="#i-plug"/></svg></span><span class="rt">插线板总开关<small>3 个孔位</small></span><label class="switch"><input type="checkbox" id="mMaster" checked><span></span></label></div>
+                <div id="mChildren">
+                  <div class="row-toggle"><span class="rt" style="padding-left:4px">孔位 1 · 台灯</span><label class="switch sm"><input type="checkbox" checked><span></span></label></div>
+                  <div class="row-toggle"><span class="rt" style="padding-left:4px">孔位 2 · 加湿器</span><label class="switch sm"><input type="checkbox"><span></span></label></div>
+                  <div class="row-toggle"><span class="rt" style="padding-left:4px">孔位 3 · 路由器</span><label class="switch sm"><input type="checkbox" checked><span></span></label></div>
+                </div>
+              </div>
+            </section>
+            <section>
+              <h3>9. 长按开关<em>Hold to Confirm</em></h3>
+              <p>长按 1.5 秒触发「关闭全部设备」，防止误触。</p>
+              <div class="demo"><button class="hold" id="holdBtn"><span class="hold-fill"></span><span class="txt">长按关闭全部设备</span></button></div>
+            </section>
+            <section>
+              <h3>10. 场景开关<em>Scene Switch</em></h3>
+              <p>点按即执行一组联动，执行中图标高亮。</p>
+              <div class="demo"><div class="scenes" style="margin:0;padding:0;flex:1">
+                <button class="scene" data-action="on"><span class="scene-ico"><svg class="ic"><use href="#i-home"/></svg></span><span class="sc-name">回家</span></button>
+                <button class="scene" data-action="off"><span class="scene-ico"><svg class="ic"><use href="#i-lock"/></svg></span><span class="sc-name">离家</span></button>
+                <button class="scene" data-action="off"><span class="scene-ico"><svg class="ic"><use href="#i-moon"/></svg></span><span class="sc-name">睡眠</span></button>
+              </div></div>
+            </section>
+          </div>
+          <div class="home-indicator"></div>
+          <div class="toast"></div>
+        </div>
+      </div>
+      <div class="frame-caption"><b>③ 开关样式规范</b><span>10 种开关形态的状态与用法（屏幕内可上下滚动）</span></div>
+    </div>
+  </div>
+
+  <div class="spec-canvas">
+    <div>
+      <h3>色彩</h3>
+      <div class="swatches">
+        <span class="sw"><i style="background:#30b566"></i>品牌绿 #30B566</span>
+        <span class="sw"><i style="background:#ffa726"></i>暖光 #FFA726</span>
+        <span class="sw"><i style="background:#3d8bff"></i>冷色 #3D8BFF</span>
+        <span class="sw"><i style="background:#22b57f"></i>清新 #22B57F</span>
+        <span class="sw"><i style="background:#7c6cf0"></i>科技紫 #7C6CF0</span>
+        <span class="sw"><i style="background:#1b1b1f"></i>主文字 #1B1B1F</span>
+        <span class="sw"><i style="background:#7c7c84"></i>次文字 #7C7C84</span>
+        <span class="sw"><i style="background:#f3f4f6"></i>页面底 #F3F4F6</span>
+      </div>
+    </div>
+    <div>
+      <h3>开关状态</h3>
+      <ul>
+        <li><b>关闭</b>：灰色轨道 / 描边按钮，图标与状态文字为浅灰</li>
+        <li><b>开启</b>：品牌绿轨道、按钮反色填充，卡片带设备色渐变</li>
+        <li><b>部分开启</b>：总开关滑块停在中间并显示短横线</li>
+        <li><b>禁用</b>：整体 40% 透明度，不可点击</li>
+        <li><b>执行中</b>：图标高亮并弹出 Toast 反馈结果</li>
+      </ul>
+    </div>
+    <div>
+      <h3>尺寸与排版</h3>
+      <ul>
+        <li><b>拨动开关</b>：小 36×20 / 中 44×26 / 大 52×30，全圆角</li>
+        <li><b>电源按钮</b>：卡片内 34px，控制页主开关 140px</li>
+        <li><b>设备卡片</b>：圆角 20px，内边距 14px，双列间距 12px</li>
+        <li><b>页面</b>：375×812，左右边距 16px，支持深色模式</li>
+        <li><b>字体</b>：MiSans / 苹方 / 微软雅黑；标题 24，卡片名 15，状态 12</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+
+/* ---------- Toast ---------- */
+function toast(root,msg){
+  const t=$('.toast',root); if(!t) return;
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),1400);
+}
+
+/* ---------- Theme ---------- */
+const themeSwitch=$('#themeSwitch');
+themeSwitch.addEventListener('change',()=>document.body.classList.toggle('dark',themeSwitch.checked));
+if(location.search.includes('dark')){themeSwitch.checked=true;document.body.classList.add('dark')}
+
+/* ---------- Range fill ---------- */
+function paintRange(r){r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)).toFixed(4))}
+$$('input[type=range]').forEach(r=>{paintRange(r);r.addEventListener('input',()=>paintRange(r))});
+
+/* ---------- Generic toggles ---------- */
+document.addEventListener('click',e=>{
+  const seg=e.target.closest('.seg button, .btn-group button');
+  if(seg){$$('button',seg.parentElement).forEach(b=>b.classList.toggle('active',b===seg));return}
+  const chip=e.target.closest('.chip');
+  if(chip){
+    const single=chip.parentElement.hasAttribute('data-single');
+    if(single){$$('.chip',chip.parentElement).forEach(c=>c.classList.toggle('active',c===chip))}
+    else chip.classList.toggle('active');
+    return;
+  }
+  const itog=e.target.closest('.itog');
+  if(itog){itog.classList.toggle('active');return}
+  const power=e.target.closest('.power');
+  if(power){
+    power.classList.toggle('on');
+    const card=power.closest('.card.dev');
+    if(card) setDev(card,power.classList.contains('on'));
+    return;
+  }
+});
+
+/* ---------- Home: devices & master ---------- */
+const home=$('#ph-home'), grid=$('#grid');
+const masterSwitch=$('#masterSwitch'), masterLabel=masterSwitch.closest('.switch');
+const devOn=c=>c.classList.contains('on');
+function visibleSwitchables(){return $$('.card.dev:not(.partial)',grid).filter(c=>c.style.display!=='none')}
+function setDev(card,on){
+  card.classList.toggle('on',on);
+  const cb=$('input[type=checkbox]',card); if(cb) cb.checked=on;
+  const p=$('.power',card); if(p) p.classList.toggle('on',on);
+  $('.dev-status',card).textContent=on?card.dataset.on:card.dataset.off;
+  refreshMaster();
+}
+$$('.card.dev input[type=checkbox]',grid).forEach(cb=>cb.addEventListener('change',()=>setDev(cb.closest('.card'),cb.checked)));
+
+function refreshMaster(){
+  const list=visibleSwitchables(), on=list.filter(devOn).length;
+  masterSwitch.checked=on>0;
+  masterLabel.classList.toggle('mixed',on>0&&on<list.length);
+  $('#devCount').textContent=`${on} 台开启 / 共 ${list.length} 台`;
+}
+masterSwitch.addEventListener('change',()=>{
+  const on=masterSwitch.checked;
+  visibleSwitchables().forEach((c,i)=>setTimeout(()=>setDev(c,on),i*90));
+  toast(home,on?'已开启全部设备':'已关闭全部设备');
+});
+
+/* Curtain: slider switch */
+const curtainRange=$('#curtainRange'), curtainStatus=$('#curtainStatus');
+curtainRange.addEventListener('input',()=>{
+  const v=+curtainRange.value;
+  curtainStatus.textContent=v===0?'已关闭':`已打开 ${v}%`;
+  $('#curtainCard').classList.toggle('partial',v>0);
+});
+
+/* Rooms */
+$('#rooms').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  $$('button',$('#rooms')).forEach(x=>x.classList.toggle('active',x===b));
+  const room=b.dataset.room; let n=0;
+  $$('.card.dev',grid).forEach(c=>{const s=room==='all'||c.dataset.room===room;c.style.display=s?'':'none';if(s)n++});
+  $('#empty').classList.toggle('show',n===0);
+  refreshMaster();
+});
+
+/* Scenes (all phones) */
+document.addEventListener('click',e=>{
+  const s=e.target.closest('.scene'); if(!s||s.classList.contains('running')) return;
+  const phone=s.closest('.phone'), name=$('.sc-name',s).textContent;
+  s.classList.add('running');
+  toast(phone,`正在执行「${name}」…`);
+  setTimeout(()=>{
+    s.classList.remove('running');
+    toast(phone,`「${name}」执行完成`);
+    const a=s.dataset.action; if(!a) return;
+    const list=$$('.card.dev:not(.partial)',grid);
+    list.forEach((c,i)=>setTimeout(()=>setDev(c,a==='on'),i*60));
+  },1100);
+});
+
+/* Tab bar */
+$$('.tabbar').forEach(tb=>tb.addEventListener('click',e=>{
+  const t=e.target.closest('.tab'); if(!t||t.classList.contains('active')) return;
+  toast(tb.closest('.phone'),'原型仅演示「米家」首页');
+}));
+
+/* ---------- Lamp detail ---------- */
+const hero=$('#lampHero'), lampPower=$('#lampPower'), briRange=$('#briRange'), tempRange=$('#tempRange');
+const lampOn=()=>hero.classList.contains('on');
+function updLamp(){
+  const on=lampOn(), b=+briRange.value, t=+tempRange.value;
+  $('#briVal').textContent=`${b}%`;
+  $('#tempVal').textContent=`${Math.round(2700+t/100*3800)}K`;
+  $('#lampStatus').textContent=on?`已开启 · 亮度 ${b}% · ${$('#tempVal').textContent}`:'已关闭';
+}
+function setLamp(on){
+  hero.classList.toggle('on',on);
+  $('#lampControls').classList.toggle('disabled',!on);
+  updLamp();
+}
+lampPower.addEventListener('click',()=>{setLamp(!lampOn());toast($('#ph-lamp'),lampOn()?'台灯已开启':'台灯已关闭')});
+[briRange,tempRange].forEach(r=>r.addEventListener('input',updLamp));
+$('#lampScenes').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(!lampOn()) setLamp(true);
+  [briRange.value,tempRange.value]=JSON.parse(b.dataset.p);
+  paintRange(briRange); paintRange(tempRange); updLamp();
+});
+$$('.row-toggle input[type=checkbox]').forEach(cb=>cb.addEventListener('change',()=>toast(cb.closest('.phone'),`${cb.dataset.name}已${cb.checked?'开启':'关闭'}`)));
+setLamp(true);
+
+/* ---------- Spec page ---------- */
+const specSlider=$('#specSlider');
+specSlider.addEventListener('input',()=>{
+  const v=+specSlider.value, st=$('#specSliderStatus');
+  st.textContent=v?`已开启 · ${v}%`:'已关闭';
+  st.style.color=v?'var(--accent)':'var(--text-3)';
+});
+$('#mMaster').addEventListener('change',e=>{
+  $('#mChildren').classList.toggle('disabled',!e.target.checked);
+  toast($('#ph-spec'),e.target.checked?'插线板总开关已开启':'插线板总开关已关闭，子开关不可操作');
+});
+
+/* Hold to confirm */
+const hold=$('#holdBtn'), HOLD_MS=1500;
+let holdRAF=null, holdStart=0;
+function holdStep(){
+  const p=Math.min(1,(performance.now()-holdStart)/HOLD_MS);
+  hold.style.setProperty('--p',p.toFixed(3));
+  hold.classList.toggle('passed',p>0.3);
+  if(p>=1){
+    holdRAF=null; hold.classList.remove('holding'); hold.classList.add('done');
+    $('.txt',hold).textContent='已关闭全部设备';
+    toast(hold.closest('.phone'),'已关闭全部设备');
+    setTimeout(()=>{hold.classList.remove('done','passed');hold.style.setProperty('--p',0);$('.txt',hold).textContent='长按关闭全部设备'},1400);
+    return;
+  }
+  holdRAF=requestAnimationFrame(holdStep);
+}
+hold.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(hold.classList.contains('done')) return;
+  try{hold.setPointerCapture(e.pointerId)}catch(_){}
+  hold.classList.add('holding'); holdStart=performance.now();
+  holdRAF=requestAnimationFrame(holdStep);
+});
+function holdCancel(){
+  if(holdRAF){cancelAnimationFrame(holdRAF);holdRAF=null}
+  hold.classList.remove('holding','passed');
+  if(!hold.classList.contains('done')) hold.style.setProperty('--p',0);
+}
+hold.addEventListener('pointerup',holdCancel);
+hold.addEventListener('pointercancel',holdCancel);
+
+/* Init */
+refreshMaster();
+</script>
+</body>
+</html>

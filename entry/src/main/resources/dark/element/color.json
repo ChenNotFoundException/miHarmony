@@ -1,0 +1,64 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#000000"
+    },
+    {
+      "name": "card_text",
+      "value": "#F1F1F3"
+    },
+    {
+      "name": "card_text_secondary",
+      "value": "#9A9AA3"
+    },
+    {
+      "name": "card_soft",
+      "value": "#27272D"
+    },
+    {
+      "name": "card_track_off",
+      "value": "#55555F"
+    },
+    {
+      "name": "card_accent",
+      "value": "#3CCB7B"
+    },
+    {
+      "name": "card_tone_neutral",
+      "value": "#A5A5B2"
+    },
+    {
+      "name": "card_tone_light_soft",
+      "value": "#3B2F1B"
+    },
+    {
+      "name": "card_tone_cool_soft",
+      "value": "#1B2A44"
+    },
+    {
+      "name": "card_tone_fresh_soft",
+      "value": "#16332A"
+    },
+    {
+      "name": "card_tone_tech_soft",
+      "value": "#2A2545"
+    },
+    {
+      "name": "card_tone_neutral_soft",
+      "value": "#2A2A31"
+    },
+    {
+      "name": "card_background",
+      "value": "#1B1B1F"
+    },
+    {
+      "name": "card_fill",
+      "value": "#F1F1F3"
+    },
+    {
+      "name": "card_on_icon",
+      "value": "#0E0E10"
+    }
+  ]
+}
